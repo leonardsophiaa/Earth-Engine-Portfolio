@@ -1,0 +1,392 @@
+
+---
+title: "Earth Engine Computation and Collection Filtering"
+author: "Sophia Leonard"
+date: "December 2026"
+output:
+  html_document:
+    toc: true
+    toc_depth: 3
+    number_sections: true
+    theme: readable
+---
+
+# Project Overview
+
+This project explored how Google Earth Engine can be used to process, analyse and filter large geospatial datasets.
+
+Building on the introductory exercises, the activities focused on raster calculations, terrain analysis, spatial statistics and filtering feature collections using both geographic and attribute-based criteria.
+
+These techniques are important for environmental research because they allow large datasets to be refined and analysed to investigate spatial patterns and environmental conditions.
+
+# Learning Objectives
+
+The exercises developed practical skills in:
+
+- Loading and inspecting raster and vector datasets.
+- Performing pixel-based calculations using Earth Engine image objects.
+- Applying thresholds to identify areas with particular characteristics.
+- Generating terrain slope from elevation data.
+- Calculating regional statistics using `reduceRegion()`.
+- Estimating surface area using pixel area.
+- Working with climate datasets.
+- Filtering and sorting feature collections.
+- Combining spatial and attribute-based filters.
+
+# Part 1: Computation in Earth Engine
+
+## Loading and Inspecting Elevation Data
+
+The SRTM digital elevation model was used to explore raster processing and visualisation.
+
+```javascript
+var srtm = ee.Image('CGIAR/SRTM90_V4');
+
+print('Elevation dataset:', srtm);
+
+Map.addLayer(
+  srtm,
+  {
+    min: 0,
+    max: 3000,
+    palette: ['blue', 'green', 'yellow', 'orange', 'red']
+  },
+  'Elevation'
+);
+```
+
+The dataset represents elevation values across the Earth's surface. Inspecting the image properties and visualising the raster provided an introduction to working with continuous environmental data.
+
+## Applying Thresholds to Raster Data
+
+Earth Engine supports pixel-based mathematical operations that can identify areas meeting specified conditions.
+
+The `.gt()` method identifies pixels with values greater than a selected threshold, while `.selfMask()` hides pixels that do not meet the condition.
+
+```javascript
+var highElevation = srtm.gt(1800).selfMask();
+
+Map.addLayer(
+  highElevation,
+  {palette: ['red']},
+  'Elevation Above 1800m'
+);
+```
+
+A second threshold was explored using a different elevation value:
+
+```javascript
+var elevationThreshold = srtm.gt(1015).selfMask();
+
+Map.addLayer(
+  elevationThreshold,
+  {palette: ['orange']},
+  'Elevation Above 1015m'
+);
+```
+
+These operations demonstrated how raster data can be transformed into binary layers representing areas that satisfy a particular condition.
+
+The thresholds were used as computational examples rather than ecological or environmental classifications.
+
+## Terrain Analysis: Calculating Slope
+
+Elevation data can also be used to derive additional terrain characteristics.
+
+The `ee.Terrain.slope()` function calculates slope from an elevation image.
+
+```javascript
+var slope = ee.Terrain.slope(srtm);
+
+Map.addLayer(
+  slope,
+  {
+    min: 0,
+    max: 60,
+    palette: ['white', 'yellow', 'orange', 'red']
+  },
+  'Terrain Slope'
+);
+```
+
+Slope is an important terrain variable that can support investigations into landscape characteristics, erosion potential, hydrology and habitat conditions.
+
+## Filtering Protected Areas
+
+The World Database on Protected Areas was used to explore filtering feature collections based on attribute information.
+
+The following example identifies Egmont National Park using its name attribute.
+
+```javascript
+var wdpa = ee.FeatureCollection(
+  'WCMC/WDPA/current/polygons'
+);
+
+var egmont = wdpa.filter(
+  ee.Filter.eq('NAME', 'Egmont National Park')
+);
+
+print('Egmont National Park:', egmont);
+
+Map.addLayer(
+  egmont,
+  {color: 'yellow'},
+  'Egmont National Park'
+);
+```
+
+This demonstrated how `ee.Filter.eq()` can select features based on a specific attribute value.
+
+## Calculating Regional Statistics
+
+Earth Engine can summarise raster values within a defined geographic region.
+
+The `reduceRegion()` method was used to calculate statistics for terrain data.
+
+```javascript
+var meanSlope = slope.reduceRegion({
+  reducer: ee.Reducer.mean(),
+  geometry: egmont.geometry(),
+  scale: 90,
+  maxPixels: 1e9
+});
+
+print('Mean slope:', meanSlope);
+```
+
+The same approach can be applied to elevation data to calculate minimum and maximum elevation values within a study area.
+
+```javascript
+var elevationStats = srtm.reduceRegion({
+  reducer: ee.Reducer.minMax(),
+  geometry: egmont.geometry(),
+  scale: 90,
+  maxPixels: 1e9
+});
+
+print('Elevation statistics:', elevationStats);
+```
+
+These operations introduced the use of reducers to extract meaningful summary statistics from raster datasets.
+
+## Estimating Area Above an Elevation Threshold
+
+The `ee.Image.pixelArea()` function calculates the area represented by each pixel in square metres.
+
+By multiplying pixel area by a binary elevation mask, it is possible to estimate the area above a selected elevation threshold.
+
+```javascript
+var above1500 = srtm.gt(1500);
+
+var areaAbove1500 = ee.Image.pixelArea()
+  .updateMask(above1500)
+  .reduceRegion({
+    reducer: ee.Reducer.sum(),
+    geometry: egmont.geometry(),
+    scale: 90,
+    maxPixels: 1e9
+  });
+
+print('Area above 1500m (square metres):', areaAbove1500);
+```
+
+This exercise demonstrated how raster calculations can be used to estimate the extent of environmental features within a defined region.
+
+## Exploring WorldClim Temperature Data
+
+Climate datasets provide opportunities to investigate spatial and temporal variation in environmental conditions.
+
+The WorldClim dataset was used to explore monthly temperature data.
+
+```javascript
+var worldclim = ee.ImageCollection(
+  'WORLDCLIM/V1/MONTHLY'
+);
+
+var january = worldclim
+  .filter(ee.Filter.calendarRange(1, 1, 'month'))
+  .first();
+
+var july = worldclim
+  .filter(ee.Filter.calendarRange(7, 7, 'month'))
+  .first();
+```
+
+Temperature values in the WorldClim dataset are stored as scaled integers. The temperature band can be multiplied by 0.1 to convert values into degrees Celsius.
+
+```javascript
+var januaryTemp = january
+  .select('tavg')
+  .multiply(0.1);
+
+var julyTemp = july
+  .select('tavg')
+  .multiply(0.1);
+
+Map.addLayer(
+  januaryTemp,
+  {min: -10, max: 30, palette: ['blue', 'yellow', 'red']},
+  'January Mean Temperature'
+);
+
+Map.addLayer(
+  julyTemp,
+  {min: -10, max: 30, palette: ['blue', 'yellow', 'red']},
+  'July Mean Temperature'
+);
+```
+
+Comparing monthly temperature layers provided an introduction to using climate data to explore seasonal environmental patterns.
+
+# Part 2: Filtering Earth Engine Collections
+
+## Inspecting Feature Collections
+
+Feature collections contain groups of geographic features and their associated attributes.
+
+The WDPA dataset was used to explore collection size and individual features.
+
+```javascript
+var wdpa = ee.FeatureCollection(
+  'WCMC/WDPA/current/polygons'
+);
+
+print('Number of protected areas:', wdpa.size());
+
+print('First protected area:', wdpa.first());
+```
+
+Inspecting collection properties is an important first step when working with unfamiliar spatial datasets.
+
+## Sorting Feature Collections
+
+Feature collections can be sorted using attribute fields.
+
+The `STATUS_YR` property was used to organise protected areas by their recorded establishment year.
+
+```javascript
+var sortedAscending = wdpa.sort('STATUS_YR', true);
+
+var sortedDescending = wdpa.sort('STATUS_YR', false);
+
+print('Oldest protected areas:', sortedAscending);
+
+print('Newest protected areas:', sortedDescending);
+```
+
+Sorting makes it easier to investigate patterns across records and identify features with particular attribute values.
+
+## Filtering by Protected Area Category
+
+The IUCN category attribute was used to identify protected areas classified as Category II.
+
+```javascript
+var nationalParks = wdpa.filter(
+  ee.Filter.eq('IUCN_CAT', 'II')
+);
+
+print('IUCN Category II protected areas:', nationalParks.size());
+
+Map.addLayer(
+  nationalParks,
+  {color: 'green'},
+  'IUCN Category II'
+);
+```
+
+This demonstrated how attribute filters can be used to isolate particular classes of conservation areas.
+
+## Filtering by Country
+
+Country boundaries were loaded from the LSIB dataset.
+
+```javascript
+var countries = ee.FeatureCollection(
+  'USDOS/LSIB_SIMPLE/2017'
+);
+
+var newZealand = countries.filter(
+  ee.Filter.eq('country_co', 'NZ')
+);
+
+print('New Zealand:', newZealand);
+
+Map.addLayer(
+  newZealand,
+  {color: 'blue'},
+  'New Zealand Boundary'
+);
+```
+
+This exercise introduced filtering administrative boundaries using country identifiers.
+
+## Spatial Filtering
+
+Earth Engine can also filter features according to their geographic relationship with a specified area.
+
+The `ee.Filter.bounds()` method selects features that intersect a geographic boundary.
+
+```javascript
+var spatialFilter = wdpa.filter(
+  ee.Filter.bounds(newZealand.geometry())
+);
+
+print('Protected areas within New Zealand:', spatialFilter);
+```
+
+Spatial filtering is particularly useful when working with global datasets and narrowing an analysis to a specific study region.
+
+## Combining Attribute and Spatial Filters
+
+Multiple filters can be applied to the same feature collection to refine a dataset using more than one condition.
+
+For example, protected areas can be filtered by both their IUCN category and their geographic location.
+
+```javascript
+var filteredProtectedAreas = wdpa
+  .filter(ee.Filter.eq('IUCN_CAT', 'II'))
+  .filter(ee.Filter.bounds(newZealand.geometry()));
+
+print(
+  'Category II protected areas in New Zealand:',
+  filteredProtectedAreas
+);
+
+Map.addLayer(
+  filteredProtectedAreas,
+  {color: 'yellow'},
+  'Filtered Protected Areas'
+);
+```
+
+Combining filters makes it possible to create more targeted datasets for subsequent spatial analysis.
+
+# Skills Developed
+
+This project strengthened my experience with:
+
+- **Raster analysis:** pixel calculations, thresholding and masking.
+- **Terrain analysis:** deriving slope from digital elevation data.
+- **Spatial statistics:** calculating regional means, minimums, maximums and area.
+- **Climate data:** loading and comparing monthly temperature datasets.
+- **Vector analysis:** filtering and inspecting feature collections.
+- **Attribute queries:** selecting features based on field values.
+- **Spatial queries:** filtering datasets by geographic boundaries.
+- **Data management:** refining large collections for focused analysis.
+
+# Reflection
+
+These exercises expanded my understanding of Earth Engine from basic data visualisation into more advanced geospatial processing.
+
+Learning to combine raster calculations, spatial statistics and collection filtering provided a foundation for more complex environmental analyses.
+
+These techniques are particularly relevant to marine and coastal conservation research, where large spatial datasets must be processed and refined to investigate habitat distributions, environmental conditions and biodiversity patterns.
+
+# Tools and Data Sources
+
+- Google Earth Engine Code Editor
+- JavaScript
+- SRTM Digital Elevation Model (`CGIAR/SRTM90_V4`)
+- World Database on Protected Areas (`WCMC/WDPA/current/polygons`)
+- WorldClim Monthly Climate Data (`WORLDCLIM/V1/MONTHLY`)
+- LSIB Country Boundaries (`USDOS/LSIB_SIMPLE/2017`)
