@@ -1,0 +1,218 @@
+
+---
+title: "Mapping the World's Deep Ocean Ecosystems"
+author: "Sophia Leonard"
+date: "2026"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    theme: readable
+---
+
+# Project Overview
+
+The deep ocean encompasses some of Earth's largest and least explored ecosystems. From continental slopes and abyssal plains to hadal trenches, these environments support diverse marine life and play important roles in global ecological and biogeochemical processes.
+
+This project used Google Earth Engine (GEE) to map broad deep-ocean ecosystem categories using global bathymetric and terrain data. Marine protected areas (MPAs) and Exclusive Economic Zones (EEZs) were incorporated to explore how these environments relate to marine conservation and areas of national jurisdiction.
+
+The project was developed as part of MB5370 Module 5, Assignment 3.9.
+
+# Research Aim
+
+To classify and visualise major deep-ocean environments globally and explore their spatial relationship with marine protected areas and Exclusive Economic Zones.
+
+# Project Objectives
+
+The main objectives were to:
+
+1. Access and visualise global bathymetric data using Google Earth Engine.
+2. Classify deep-ocean environments according to bathymetric depth.
+3. Identify potential submarine canyon areas using depth and terrain slope thresholds.
+4. Incorporate marine protected area boundaries.
+5. Display Exclusive Economic Zone boundaries to distinguish areas within national jurisdiction from the high seas.
+6. Create a global map with a custom title, legend, and colour scheme.
+
+# Data Sources
+
+## ETOPO1 Global Relief Model
+
+The primary bathymetric dataset was ETOPO1, accessed through the Earth Engine image collection:
+
+`NOAA/NGDC/ETOPO1`
+
+The analysis used the `bedrock` band, which represents global elevation and bathymetry in metres. Ocean depths are represented by negative values.
+
+ETOPO1 provided the elevation information used to classify broad deep-ocean environments.
+
+## World Database on Protected Areas
+
+Marine protected area boundaries were sourced from the World Database on Protected Areas (WDPA):
+
+`WCMC/WDPA/current/polygons`
+
+The dataset's `MARINE` attribute was used to select marine and coastal protected areas.
+
+The classification included:
+
+- `0`: Terrestrial
+- `1`: Coastal
+- `2`: Marine
+
+The project filtered for categories 1 and 2 to display marine-associated protected areas.
+
+## Exclusive Economic Zones
+
+Exclusive Economic Zone boundaries were obtained from the Flanders Marine Institute Maritime Boundaries Geodatabase, version 12 (2023).
+
+A low-resolution version of the dataset was uploaded to Google Earth Engine as a personal asset.
+
+EEZ boundaries were used to visualise areas of ocean under national jurisdiction. Under the United Nations Convention on the Law of the Sea, an EEZ can extend up to 200 nautical miles from a coastal state's baseline, subject to applicable maritime boundaries.
+
+# Methods
+
+## 1. Global Map Setup
+
+The map was configured using satellite basemap imagery and centred on a global view.
+
+This provided a consistent geographic context for displaying the bathymetric classifications and marine management boundaries.
+
+## 2. Bathymetric Classification
+
+The ETOPO1 `bedrock` band was used to classify the ocean floor into three broad depth categories.
+
+| Ecosystem category | Depth threshold |
+|---|---:|
+| Continental and island slopes | 250–3,000 m |
+| Abyssal plains | 3,000–6,000 m |
+| Hadal trenches and troughs | Deeper than 6,000 m |
+
+These categories were generated using conditional image operations in Earth Engine.
+
+Pixels meeting each depth condition were retained using `selfMask()`, allowing the classified areas to be displayed separately.
+
+The categories represent simplified bathymetric zones rather than direct observations of distinct biological communities.
+
+## 3. Submarine Canyon Identification
+
+Potential submarine canyon areas were identified using two conditions:
+
+- Water depth greater than 200 m.
+- Terrain slope greater than 6 degrees.
+
+Terrain products were generated from the bathymetric image using `ee.Terrain.products()`.
+
+The slope band was then selected and combined with the depth condition to create a separate canyon layer.
+
+This approach identifies steep underwater terrain that may include canyon-like features. It does not independently verify submarine canyon geomorphology.
+
+## 4. Marine Protected Areas
+
+WDPA polygons were filtered using the `MARINE` attribute to retain coastal and marine protected areas.
+
+The resulting feature collection was added to the global map as an optional layer.
+
+This allowed protected area boundaries to be compared visually with the bathymetric classifications.
+
+## 5. Exclusive Economic Zones
+
+The EEZ feature collection was converted into a raster-style boundary layer using the Earth Engine `paint()` function.
+
+The resulting outlines were displayed in yellow over the global bathymetric map.
+
+This provided a visual reference for distinguishing ocean areas within national maritime jurisdiction from areas beyond national EEZ boundaries.
+
+## 6. Cartographic Design
+
+A custom colour scheme was used to distinguish the mapped environments:
+
+- Light blue: Continental and island slopes.
+- Medium blue: Abyssal plains.
+- Dark blue: Hadal trenches and troughs.
+- Orange: Potential submarine canyons.
+- Yellow: Exclusive Economic Zone boundaries.
+- Green: Marine protected areas.
+
+A custom map title and legend were created using the Earth Engine user interface (`ui.Panel` and `ui.Label`).
+
+The marine protected area layer was initially hidden so that users could switch it on when needed.
+
+# Results and Map Interpretation
+
+The final output was a global visualisation combining bathymetric classifications, potential submarine canyon areas, and marine management boundaries.
+
+The map provides a broad spatial overview of:
+
+- Continental and island slopes.
+- Abyssal plains.
+- Deep hadal trenches and troughs.
+- Potential submarine canyon terrain.
+- Marine protected areas.
+- Exclusive Economic Zone boundaries.
+
+Displaying these layers together provides a useful starting point for exploring how deep-ocean environments relate to marine jurisdiction and conservation boundaries.
+
+The map is intended as a broad-scale visualisation rather than a quantitative assessment of deep-sea habitat coverage or protection effectiveness.
+
+# Conservation Relevance
+
+Deep-ocean environments support specialised ecosystems and ecological processes, yet many remain poorly surveyed and understood.
+
+Mapping broad bathymetric environments alongside marine management boundaries can help identify questions relevant to conservation planning, including:
+
+- Which deep-ocean environments occur within national maritime jurisdictions?
+- Where do deep-sea environments extend beyond EEZ boundaries into the high seas?
+- Which mapped environments overlap with existing marine protected areas?
+- Where might additional habitat mapping, ecological surveys, or conservation assessments be valuable?
+
+The analysis highlights the importance of considering deep-sea ecosystems in marine spatial planning, including areas beyond national jurisdiction.
+
+# Limitations
+
+Several limitations should be considered when interpreting this project.
+
+**Bathymetric resolution:** ETOPO1 is a global relief dataset with a nominal grid spacing of one arc-minute. It is useful for broad-scale mapping but cannot resolve all fine-scale seabed features.
+
+**Simplified ecosystem categories:** Depth thresholds provide broad geomorphic classifications. They do not account for biological communities, substrate, temperature, currents, oxygen availability, or other ecological factors.
+
+**Canyon identification:** The depth and slope thresholds identify potential canyon-like terrain rather than confirmed submarine canyons. More detailed bathymetric data and geomorphological validation would be required.
+
+**Slope calculations:** Terrain slope is calculated from the bathymetric elevation surface. The output is influenced by the source data's resolution and terrain-processing method.
+
+**Protected area boundaries:** The WDPA dataset contains protected area information that may vary in completeness, reporting date, and management effectiveness. The presence of a boundary does not necessarily indicate effective protection of deep-sea habitats.
+
+**EEZ boundaries:** The low-resolution EEZ dataset is suitable for broad visualisation but may not represent all complex maritime boundaries with high precision.
+
+**Ecological interpretation:** The mapped depth zones should not be treated as direct measurements of biodiversity, ecosystem condition, or habitat quality.
+
+# Skills and Techniques Developed
+
+This project strengthened practical skills in:
+
+- Google Earth Engine and JavaScript.
+- Global bathymetric data exploration.
+- Raster classification and conditional image operations.
+- Terrain analysis and slope calculations.
+- Vector data filtering and visualisation.
+- Integrating marine protected area datasets.
+- Working with Exclusive Economic Zone boundaries.
+- Custom map design and user interface development.
+- Interpreting spatial data in a marine conservation context.
+
+# Reflection
+
+This project provided an opportunity to apply remote sensing and geospatial programming techniques to a global marine conservation question.
+
+Combining bathymetric classifications with marine protected area and EEZ boundaries demonstrated how different spatial datasets can be integrated to explore the relationship between ocean environments and marine management.
+
+The project also highlighted the limitations of broad-scale global datasets and the importance of distinguishing geomorphic classification from ecological habitat assessment.
+
+Understanding the distribution of deep-ocean environments is an important foundation for future research into deep-sea biodiversity, marine spatial planning, and conservation beyond national jurisdiction.
+
+# Project Files
+
+The original Google Earth Engine JavaScript workflow is available in the accompanying source file:
+
+`source_files/09_Deep_Ocean_Ecosystems.js`
+
+The source code and this report are maintained separately so the original analysis can be reviewed alongside the project documentation.
