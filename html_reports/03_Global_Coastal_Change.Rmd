@@ -1,0 +1,276 @@
+
+---
+title: "Global Coastal Change: Nighttime Lights and Population"
+author: "Sophia Leonard"
+date: "December 2026"
+output:
+  html_document:
+    toc: true
+    toc_depth: 3
+    number_sections: true
+    theme: readable
+---
+
+# Project Overview
+
+Human population growth and urban development are important drivers of environmental change, particularly in coastal regions where settlements, infrastructure and economic activity are often concentrated.
+
+This project used Google Earth Engine to investigate global patterns of population change and nighttime light intensity. By combining satellite-derived nighttime light observations with gridded population data, the analysis explored how indicators of human activity changed over time, with a focus on coastal areas.
+
+The project introduced the use of raster image collections, spatial grids, regional filtering and zonal statistics to summarise environmental and demographic information.
+
+# Research Objectives
+
+The main objectives were to:
+
+- Load and explore global population datasets.
+- Compare population estimates between 2000 and 2015.
+- Examine nighttime light observations from 2000 and 2013.
+- Calculate changes in nighttime light intensity.
+- Identify grid cells located near coastlines.
+- Summarise population and nighttime light changes across coastal grid cells.
+- Export spatial analysis results for further investigation.
+
+# Data Sources
+
+## Gridded Population of the World
+
+The Gridded Population of the World (GPW) dataset was used to examine population distribution and change.
+
+The analysis compared population estimates from 2000 and 2015.
+
+**Dataset:** `CIESIN/GPWv411/GPW_Population_Count`
+
+Gridded population datasets provide spatially consistent estimates that can be used to investigate demographic patterns across large geographic areas.
+
+## DMSP-OLS Nighttime Lights
+
+Nighttime light observations were obtained from the Defense Meteorological Satellite Program's Operational Linescan System (DMSP-OLS).
+
+The analysis used imagery from:
+
+- 2000: `F142000`
+- 2013: `F182013`
+
+The `avg_vis` band represents average visible nighttime light values.
+
+Nighttime lights provide an indirect indicator of human activity, including urbanisation, infrastructure and electrification.
+
+## Global Spatial Grid and Coastline
+
+Two additional spatial datasets were used to define and filter the analysis area:
+
+- A global five-degree grid: `users/murrnick/mb5370/worldgrid_5deg`
+- A coastline dataset: `projects/UQ_intertidal/dataMasks/naturalEarthCoastline_v1`
+
+The grid provided a consistent spatial unit for summarising population and nighttime light changes.
+
+The coastline dataset was used to identify grid cells associated with coastal regions.
+
+# Methods
+
+## 1. Loading Population Data
+
+The GPW population image collection was loaded and population images were selected for the two comparison years.
+
+```javascript
+var population = ee.ImageCollection(
+  'CIESIN/GPWv411/GPW_Population_Count'
+);
+
+var population2000 = population
+  .filter(ee.Filter.eq('year', 2000))
+  .first();
+
+var population2015 = population
+  .filter(ee.Filter.eq('year', 2015))
+  .first();
+
+print('Population 2000:', population2000);
+print('Population 2015:', population2015);
+```
+
+Comparing the two population layers allowed the analysis to investigate changes in population distribution over the study period.
+
+## 2. Loading Nighttime Light Imagery
+
+DMSP-OLS nighttime light images were selected for 2000 and 2013.
+
+The `avg_vis` band was selected and renamed to make subsequent calculations easier to interpret.
+
+```javascript
+var nightlight2000 = ee.Image(
+  'NOAA/DMSP-OLS/NIGHTTIME_LIGHTS/F142000'
+).select('avg_vis').rename('nightlight');
+
+var nightlight2013 = ee.Image(
+  'NOAA/DMSP-OLS/NIGHTTIME_LIGHTS/F182013'
+).select('avg_vis').rename('nightlight');
+
+print('Nighttime lights 2000:', nightlight2000);
+print('Nighttime lights 2013:', nightlight2013);
+```
+
+Selecting and renaming the relevant band established consistent image inputs for the subsequent comparison.
+
+## 3. Calculating Change Between Years
+
+Change detection was used to calculate the difference between the two nighttime light observations.
+
+The population comparison similarly examined differences between the 2000 and 2015 population layers.
+
+```javascript
+var nightlightChange = nightlight2013
+  .subtract(nightlight2000);
+
+var populationChange = population2015
+  .subtract(population2000);
+
+print('Nightlight change:', nightlightChange);
+print('Population change:', populationChange);
+```
+
+Positive values represent increases between the selected observations, while negative values represent decreases.
+
+These differences provide a simplified measure of change rather than a complete explanation of the underlying social or environmental processes.
+
+## 4. Identifying Coastal Grid Cells
+
+A global five-degree grid was loaded and used as the spatial framework for the analysis.
+
+```javascript
+var worldGrid = ee.FeatureCollection(
+  'users/murrnick/mb5370/worldgrid_5deg'
+);
+
+var coastline = ee.FeatureCollection(
+  'projects/UQ_intertidal/dataMasks/naturalEarthCoastline_v1'
+);
+
+var coastalGrid = worldGrid.filter(
+  ee.Filter.bounds(coastline.geometry())
+);
+
+print('Global grid:', worldGrid.size());
+print('Coastal grid cells:', coastalGrid.size());
+```
+
+Filtering the grid using the coastline dataset restricted the analysis to grid cells intersecting the coastline geometry.
+
+This provided a consistent spatial framework for comparing changes across coastal regions.
+
+## 5. Summarising Change Within Coastal Grid Cells
+
+The `reduceRegions()` method was used to calculate mean raster values within each coastal grid cell.
+
+This converted continuous raster information into summary statistics associated with individual grid features.
+
+```javascript
+var nightlightSummary = nightlightChange.reduceRegions({
+  collection: coastalGrid,
+  reducer: ee.Reducer.mean(),
+  scale: 1000
+});
+
+var populationSummary = populationChange.reduceRegions({
+  collection: coastalGrid,
+  reducer: ee.Reducer.mean(),
+  scale: 1000
+});
+
+print('Nightlight change by grid cell:', nightlightSummary);
+print('Population change by grid cell:', populationSummary);
+```
+
+The resulting feature collections contained summary values for each grid cell, allowing spatial comparisons across coastal regions.
+
+## 6. Exporting Analysis Results
+
+The analysis outputs were exported to Google Earth Engine assets for subsequent use.
+
+```javascript
+Export.table.toAsset({
+  collection: populationSummary,
+  description: 'population_change_by_grid',
+  assetId: 'users/leonardsophiaa/pop_changePerGrid'
+});
+
+Export.table.toAsset({
+  collection: nightlightSummary,
+  description: 'nightlight_change_by_grid',
+  assetId: 'users/leonardsophiaa/nl_changePerGrid'
+});
+```
+
+Earth Engine exports are submitted as tasks and must finish successfully before the resulting assets can be loaded for further analysis.
+
+The exported feature collections provided a way to retain the calculated statistics and use them in subsequent mapping and visualisation workflows.
+
+# Analysis and Interpretation
+
+## Population Change
+
+Comparing population estimates between 2000 and 2015 provided a spatial perspective on demographic change.
+
+Gridded population data allow regional patterns to be investigated consistently, although the estimates represent modelled population distributions rather than direct counts of every location.
+
+## Nighttime Light Change
+
+Nighttime light imagery provided an additional perspective on changes in human activity between 2000 and 2013.
+
+Increases in observed light intensity may be associated with urban expansion, infrastructure development and increased electrification.
+
+However, nighttime light intensity is not a direct measurement of population size or economic activity.
+
+## Coastal Patterns
+
+Restricting the analysis to coastal grid cells helped focus the investigation on regions where human settlements and infrastructure may interact with sensitive coastal environments.
+
+Combining population and nighttime light information provided two complementary indicators of human activity.
+
+# Limitations and Considerations
+
+Several limitations should be considered when interpreting the results.
+
+**Different observation periods:** Population change was measured between 2000 and 2015, whereas nighttime light change was measured between 2000 and 2013. The two indicators therefore do not represent identical time periods.
+
+**Spatial resolution:** The five-degree grid provides a broad regional summary. It can obscure local variation and differences between individual coastal communities.
+
+**Nighttime light interpretation:** Light intensity is an indirect indicator of human activity. It can be influenced by sensor characteristics, atmospheric conditions, saturation and changes in lighting technology.
+
+**Population estimates:** Gridded population datasets represent spatial estimates and should not be interpreted as exact local population counts.
+
+**Coastal classification:** Grid cells intersecting the coastline geometry were included as coastal cells. This does not necessarily mean that every part of an included cell is coastal.
+
+**Causation:** Spatial associations between population growth and nighttime light increases do not demonstrate that one directly caused the other.
+
+# Skills Developed
+
+This project strengthened my experience with:
+
+- **Remote sensing:** working with satellite-derived nighttime light observations.
+- **Raster analysis:** comparing images and calculating pixel-level differences.
+- **Population data:** exploring global gridded demographic datasets.
+- **Spatial analysis:** filtering global grid cells using coastline geometry.
+- **Zonal statistics:** summarising raster values within vector features.
+- **Data management:** exporting and reloading Earth Engine analysis outputs.
+- **Environmental interpretation:** considering how human activity indicators can support coastal research.
+
+# Reflection
+
+This project demonstrated how remote sensing and spatial datasets can be combined to investigate broad patterns of human activity and environmental change.
+
+Developing the workflow strengthened my understanding of image collections, raster calculations, spatial filtering and regional statistical summaries.
+
+The approach also highlighted the importance of considering spatial resolution, dataset limitations and differences in observation periods when interpreting large-scale environmental patterns.
+
+These skills are relevant to marine and coastal conservation, where understanding the distribution and growth of human activity can help identify regions experiencing increasing pressure from development.
+
+# Tools and Data Sources
+
+- Google Earth Engine Code Editor
+- JavaScript
+- Gridded Population of the World, Version 4.11 (`CIESIN/GPWv411/GPW_Population_Count`)
+- DMSP-OLS Nighttime Lights (`NOAA/DMSP-OLS/NIGHTTIME_LIGHTS`)
+- Global five-degree grid (`users/murrnick/mb5370/worldgrid_5deg`)
+- Natural Earth coastline dataset (`projects/UQ_intertidal/dataMasks/naturalEarthCoastline_v1`)
