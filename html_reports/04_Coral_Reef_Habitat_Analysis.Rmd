@@ -1,0 +1,260 @@
+
+---
+title: "Coral Reef Habitat Analysis Using the Allen Coral Atlas"
+author: "Sophia Leonard"
+date: "December 2026"
+output:
+  html_document:
+    toc: true
+    toc_depth: 3
+    number_sections: true
+    theme: readable
+---
+
+# Project Overview
+
+Coral reef ecosystems support exceptionally diverse marine communities and provide important ecological, economic and coastal protection benefits. Understanding the spatial distribution of reef habitats is important for monitoring reef condition and supporting conservation and management.
+
+This project used Google Earth Engine and the Allen Coral Atlas to explore benthic habitat mapping and quantify the mapped extent of a selected coral habitat class around two Great Barrier Reef field station locations: Heron Island and Orpheus Island.
+
+The analysis involved loading benthic habitat data, identifying a target classification, creating spatial buffers around field stations and calculating the mapped area of the selected class within each buffer.
+
+# Research Objectives
+
+The objectives of this exercise were to:
+
+- Load and visualise benthic habitat data from the Allen Coral Atlas.
+- Identify pixels belonging to a selected coral habitat classification.
+- Map two field station locations in the Great Barrier Reef.
+- Create 800-metre buffers around each field station.
+- Calculate the mapped area of the selected coral class within each buffer.
+- Export the resulting spatial statistics for further analysis.
+
+# Data Sources
+
+## Allen Coral Atlas
+
+The Allen Coral Atlas provides globally consistent coral reef habitat mapping products derived from satellite imagery and other geospatial information.
+
+The benthic habitat layer used in this exercise was:
+
+`ACA/reef_habitat/v2_0`
+
+The analysis selected the `benthic` band to explore the spatial distribution of mapped habitat classes.
+
+## Field Station Locations
+
+Two locations were used to demonstrate spatial analysis around reef field stations:
+
+- **Heron Island:** Southern Great Barrier Reef, Queensland, Australia.
+- **Orpheus Island:** Central Great Barrier Reef, Queensland, Australia.
+
+These locations provided geographic reference points for the buffer and habitat-area calculations.
+
+# Methods
+
+## 1. Loading the Allen Coral Atlas
+
+The Allen Coral Atlas benthic habitat image was loaded into Earth Engine.
+
+```javascript id="j8knr3"
+var aca = ee.Image('ACA/reef_habitat/v2_0')
+  .select('benthic');
+
+Map.addLayer(
+  aca,
+  {},
+  'Allen Coral Atlas – Benthic Habitat'
+);
+```
+
+The `select()` method isolated the benthic habitat band from the image.
+
+Visualising the image provided an initial overview of the spatial distribution of mapped reef habitat classes.
+
+## 2. Defining Field Station Locations
+
+Heron Island and Orpheus Island were represented as geographic point features using longitude and latitude coordinates.
+
+```javascript id="0x0ksq"
+var Heron = ee.Feature(
+  ee.Geometry.Point([151.9148, -23.4423]),
+  {name: 'Heron Island'}
+);
+
+var Orpheus = ee.Feature(
+  ee.Geometry.Point([146.4963, -18.6177]),
+  {name: 'Orpheus Island'}
+);
+```
+
+The two features were combined into a single feature collection.
+
+```javascript id="amzj9s"
+var field_stations = ee.FeatureCollection([
+  Heron,
+  Orpheus
+]);
+
+print('Field station locations:', field_stations);
+
+Map.addLayer(
+  field_stations,
+  {color: 'yellow'},
+  'Field Stations'
+);
+
+Map.centerObject(field_stations);
+```
+
+Combining the locations into a feature collection made it possible to apply the same spatial operations to both sites.
+
+## 3. Extracting the Coral Habitat Class
+
+The exercise focused on pixels assigned to class 15 in the Allen Coral Atlas benthic classification.
+
+The `.eq(15)` operation identified pixels with that classification value, while `.selfMask()` masked all other pixels.
+
+```javascript id="z0x80v"
+var coral = aca.eq(15).selfMask();
+
+Map.addLayer(
+  coral,
+  {palette: ['coral']},
+  'Coral Habitat Class'
+);
+```
+
+This created a binary representation of the selected habitat class for subsequent area calculations.
+
+**Classification consideration:** Class 15 represents the coral class used in this exercise. The mapped class should be interpreted according to the Allen Coral Atlas classification legend and is not a direct measurement of live coral cover.
+
+## 4. Creating 800-Metre Buffers
+
+Circular buffers were generated around each field station using the `buffer()` method.
+
+An 800-metre radius was applied to each location.
+
+```javascript id="e9s40u"
+var makeBuffer = function(feature) {
+  var buffered = feature.buffer(800);
+  return buffered;
+};
+
+var bufferedStations = field_stations.map(makeBuffer);
+
+print('Buffered field stations:', bufferedStations);
+
+Map.addLayer(
+  bufferedStations,
+  {color: 'yellow'},
+  '800m Field Station Buffers'
+);
+```
+
+Using a function allowed the same buffer operation to be applied consistently to every feature in the collection.
+
+The resulting buffers defined the geographic areas used to summarise the selected benthic habitat class.
+
+## 5. Calculating Coral Habitat Area
+
+The `ee.Image.pixelArea()` function was used to calculate the area represented by each raster pixel in square metres.
+
+The selected coral habitat mask was multiplied by pixel area, and the `reduceRegions()` method summed the resulting values within each field station buffer.
+
+```javascript id="l76sv8"
+var coral_area = coral
+  .multiply(ee.Image.pixelArea())
+  .reduceRegions({
+    reducer: ee.Reducer.sum(),
+    collection: bufferedStations,
+    scale: 5
+  });
+
+print(
+  'Coral area within field station buffers:',
+  coral_area
+);
+```
+
+This produced a summary of the total mapped area of the selected habitat class within each buffer.
+
+The calculation used a nominal scale of five metres to match the intended analysis resolution.
+
+## 6. Visualising and Exporting Results
+
+The resulting feature collection was added to the map for inspection.
+
+```javascript id="7c03qa"
+Map.addLayer(
+  coral_area,
+  {},
+  'Coral Area Results'
+);
+```
+
+The results were then exported as a CSV file to Google Drive.
+
+```javascript id="m70g9d"
+Export.table.toDrive({
+  collection: coral_area,
+  description: 'exportToDrive',
+  fileNamePrefix: 'research_stations',
+  fileFormat: 'CSV'
+});
+```
+
+Earth Engine exports are submitted as tasks. The export must be started and completed successfully in the Tasks panel before the resulting file becomes available in Google Drive.
+
+# Analysis and Interpretation
+
+The analysis demonstrates how remotely sensed habitat classifications can be used to quantify the spatial extent of selected benthic classes within defined geographic areas.
+
+Applying the same buffer distance to both field stations creates a consistent framework for comparing their mapped habitat area.
+
+The workflow also demonstrates how satellite-derived habitat information can be combined with field station locations to support spatial planning and the identification of areas for further investigation.
+
+**Important:** No numerical habitat-area results are presented here because the exported results have not been incorporated into this report. The workflow demonstrates how those measurements were calculated.
+
+# Limitations and Considerations
+
+Several considerations are important when interpreting the results.
+
+**Habitat classification:** The analysis identifies a mapped benthic habitat class rather than directly measuring live coral cover or coral health.
+
+**Spatial resolution:** The analysis uses a nominal five-metre scale. The effective resolution and classification accuracy of the source product should be considered when interpreting small-scale spatial patterns.
+
+**Buffer selection:** The 800-metre radius was selected for this exercise. It provides a consistent spatial comparison but does not necessarily represent the ecological influence or operational sampling area of either field station.
+
+**Site comparison:** Differences in mapped habitat area may reflect natural variation in reef structure, habitat distribution and mapping conditions. They should not be interpreted as direct differences in reef condition.
+
+**Field validation:** Satellite-derived habitat classifications benefit from comparison with field observations and independent validation data.
+
+# Skills Developed
+
+This project strengthened my experience with:
+
+- **Remote sensing:** accessing and visualising satellite-derived benthic habitat classifications.
+- **Raster analysis:** selecting and masking specific habitat classes.
+- **Vector analysis:** creating and manipulating geographic point and buffer features.
+- **Spatial statistics:** calculating mapped habitat area within defined regions.
+- **Earth Engine functions:** using feature collections, mapping functions and regional reducers.
+- **Data export:** preparing spatial analysis outputs for further investigation.
+- **Marine conservation applications:** exploring how habitat mapping can support reef assessment and spatial planning.
+
+# Reflection
+
+This project demonstrated how remotely sensed benthic habitat data can be integrated with geographic field station locations to investigate the spatial distribution of reef habitats.
+
+Developing the workflow strengthened my understanding of raster classification, vector geometry operations and area calculations in Google Earth Engine.
+
+These techniques are relevant to coral reef monitoring and marine conservation, where spatially explicit habitat information can help guide field surveys, identify areas for further assessment and support evidence-based management.
+
+# Tools and Data Sources
+
+- Google Earth Engine Code Editor
+- JavaScript
+- Allen Coral Atlas Benthic Habitat (`ACA/reef_habitat/v2_0`)
+- Heron Island field station coordinates
+- Orpheus Island field station coordinates
+- Google Drive export functionality
