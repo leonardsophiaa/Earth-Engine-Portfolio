@@ -1,0 +1,174 @@
+
+---
+title: "Introduction to Google Earth Engine"
+author: "Sophia Leonard"
+date: "December 2026"
+output:
+  html_document:
+    toc: true
+    toc_depth: 3
+    number_sections: true
+    theme: readable
+---
+
+# Project Overview
+
+Google Earth Engine (GEE) is a cloud-based geospatial platform used to analyse satellite imagery and large environmental datasets. It combines a multi-petabyte data catalogue with computational tools that allow users to perform spatial analysis using JavaScript or Python.
+
+This introductory project developed foundational skills in JavaScript programming and the visualisation of geospatial datasets within the Earth Engine Code Editor.
+
+# Learning Objectives
+
+The exercises introduced several core concepts:
+
+- Understanding JavaScript syntax and basic programming structures.
+- Creating variables, arrays and objects.
+- Working with Earth Engine objects such as `ee.Number` and `ee.List`.
+- Loading and inspecting geospatial datasets.
+- Visualising elevation data and protected area boundaries.
+- Customising map displays and geographic extent.
+
+# Part 1: JavaScript Fundamentals
+
+## Comments and Print Statements
+
+Comments document code and explain its purpose without being executed. The `print()` function displays values and Earth Engine objects in the Code Editor Console.
+
+```javascript
+// Comments explain the purpose of code.
+
+print('Hello world!');
+print(42);
+```
+
+## Variables and Data Types
+
+Variables store information that can be reused throughout a script. JavaScript supports different data types, including numbers and strings.
+
+```javascript
+var the_answer = 42;
+var name = 'phia';
+
+var city = 'San Francisco';
+var population = 873965;
+
+print('The population is:', population);
+```
+
+## Arrays and Objects
+
+Arrays store collections of values, while objects organise related information using key-value pairs.
+
+```javascript
+var cities = [
+  'San Francisco',
+  'Los Angeles',
+  'New York',
+  'Atlanta'
+];
+
+var cityData = {
+  'city': 'San Francisco',
+  'coordinates': [-122.4194, 37.7749],
+  'population': 873965
+};
+
+print(cities);
+print(cityData);
+```
+
+## Working with Earth Engine Objects
+
+Earth Engine uses server-side objects to represent and process geospatial data. For example, `ee.Number()` creates an Earth Engine number object, while `ee.List.sequence()` generates a sequence of values.
+
+```javascript
+var c = ee.Number(1);
+var d = ee.Number(2);
+
+var result = c.add(d);
+print(result);
+
+var yearList = ee.List.sequence(1980, 2020, 5);
+print(yearList);
+```
+
+This introduced an important distinction between standard JavaScript values and Earth Engine objects, which are evaluated through the Earth Engine platform.
+
+# Part 2: Visualising Geospatial Data
+
+## Setting Up the Map
+
+The Earth Engine map interface can be customised to display different basemaps and geographic locations.
+
+```javascript
+Map.setOptions('SATELLITE');
+
+Map.setCenter(174.0638, -39.28, 11);
+```
+
+The map was centred over Taranaki, New Zealand, using longitude, latitude and zoom level parameters.
+
+## Visualising a Digital Elevation Model
+
+A digital elevation model (DEM) represents the elevation of the Earth's surface. The SRTM dataset was loaded to explore how raster imagery can be displayed and styled.
+
+```javascript
+var srtm = ee.Image('CGIAR/SRTM90_V4');
+
+print(srtm);
+
+Map.addLayer(
+  srtm,
+  {
+    palette: ['red', 'orange', 'yellow', 'lime', 'blue'],
+    min: 0,
+    max: 3000
+  },
+  'SRTM Elevation'
+);
+```
+
+A colour palette was applied to distinguish elevation values and make topographic variation easier to interpret.
+
+## Visualising Protected Areas
+
+The World Database on Protected Areas (WDPA) was used to introduce feature collections and the visualisation of vector boundaries.
+
+```javascript
+var wdpa = ee.FeatureCollection(
+  'WCMC/WDPA/current/polygons'
+);
+
+Map.addLayer(
+  wdpa,
+  {color: 'yellow'},
+  'World Protected Areas'
+);
+```
+
+This demonstrated how vector datasets can be loaded and displayed alongside raster imagery within the same map environment.
+
+# Skills Developed
+
+Through these exercises, I developed foundational experience with:
+
+- **JavaScript programming:** variables, data types, arrays, objects and functions.
+- **Earth Engine data structures:** working with images, feature collections, numbers and lists.
+- **Raster visualisation:** loading and styling digital elevation data.
+- **Vector visualisation:** displaying protected area boundaries.
+- **Geospatial data exploration:** inspecting datasets and customising map displays.
+
+# Reflection
+
+These introductory exercises established the programming and geospatial foundations needed for more advanced environmental analyses.
+
+Learning to work with Earth Engine objects and visualise spatial datasets provided a starting point for applying remote sensing and spatial analysis techniques to marine and coastal conservation questions.
+
+Later projects expanded on these skills through biodiversity mapping, coastal change analysis and coral reef habitat assessment.
+
+# Tools and Data Sources
+
+- Google Earth Engine Code Editor
+- JavaScript
+- SRTM Digital Elevation Model (`CGIAR/SRTM90_V4`)
+- World Database on Protected Areas (`WCMC/WDPA/current/polygons`)
