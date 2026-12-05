@@ -1,0 +1,188 @@
+
+---
+title: "Sharks in the Shadows: Mapping Shark and Ray Biodiversity Hotspots Along the Great Barrier Reef"
+author: "Sophia Leonard"
+date: "2026"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    theme: readable
+---
+
+# Project Overview
+
+Sharks and rays (subclass Elasmobranchii) play important ecological roles in marine ecosystems. However, understanding their biodiversity distributions and how these patterns relate to marine protected areas (MPAs) is important for identifying potential conservation priorities.
+
+This project, *Sharks in the Shadows*, used Google Earth Engine (GEE) to investigate the spatial distribution of shark and ray biodiversity along the Great Barrier Reef (GBR), Australia.
+
+Occurrence records from the Ocean Biodiversity Information System (OBIS) were combined with Great Barrier Reef Marine Park zoning data to explore biodiversity patterns, species richness, and the spatial relationship between observed elasmobranch diversity and marine management zones.
+
+# Research Question
+
+How does the spatial distribution of shark and ray biodiversity along the Great Barrier Reef relate to marine protected area zoning?
+
+The project aimed to identify areas of relatively high observed species richness and examine how these areas are distributed in relation to marine park zones.
+
+# Project Objectives
+
+The main objectives were to:
+
+1. Import and explore shark and ray occurrence records in Google Earth Engine.
+2. Examine the distribution of elasmobranch observations across Great Barrier Reef marine zones.
+3. Estimate species richness across a spatial grid.
+4. Investigate latitudinal patterns in observed biodiversity.
+5. Explore how species richness varies with distance from the Australian coastline.
+6. Consider the implications of observed biodiversity patterns for marine conservation and spatial management.
+
+# Data Sources
+
+## OBIS Elasmobranch Occurrence Records
+
+Occurrence records for sharks and rays were obtained from the Ocean Biodiversity Information System (OBIS).
+
+The dataset represented elasmobranch observations within the Great Barrier Reef study region and the selected observation period of 2015–2025.
+
+The records provided geographic locations and taxonomic information used to examine the distribution and diversity of observed species.
+
+## Great Barrier Reef Marine Park Zoning
+
+Marine park boundary and zoning data were used to examine the spatial relationship between elasmobranch observations and management zones.
+
+The zoning dataset included categories such as:
+
+- Buffer Zone
+- Conservation Park Zone
+- Estuarine Conservation Zone
+- General Use Zone
+- Habitat Protection Zone
+- Marine National Park Zone
+- Preservation Zone
+- Scientific Research Zone
+
+These categories represent different management and permitted-use arrangements within the marine park.
+
+# Methods
+
+## 1. Data Preparation and Exploration
+
+The OBIS occurrence dataset and marine park zoning boundaries were imported into Google Earth Engine.
+
+Initial exploration involved inspecting feature counts, attributes, geographic distributions, and the available marine zone categories.
+
+Occurrence points were displayed alongside marine park boundaries to provide an overview of the spatial distribution of observations.
+
+## 2. Occurrence Records Across Marine Zones
+
+Spatial joins were used to associate occurrence records with marine zoning polygons.
+
+The analysis assigned marine zone information to observations where spatial intersections occurred.
+
+Records were then grouped by marine zone to examine the distribution of observations across different management categories.
+
+This provided a way to compare the number of recorded observations and the representation of species across zones.
+
+## 3. Mapping Species Richness Hotspots
+
+A spatial grid was generated across the study region using a 10 km grid resolution.
+
+Occurrence records were associated with individual grid cells, and species richness was calculated by counting distinct species within each cell.
+
+The resulting richness values were converted into a spatial image to visualise areas containing relatively high observed shark and ray diversity.
+
+This approach helped identify potential biodiversity hotspots and areas that may warrant further investigation.
+
+## 4. Latitudinal Biodiversity Patterns
+
+The study region was divided into latitudinal bands to investigate geographic variation in elasmobranch observations.
+
+Occurrence records and distinct species were summarised across these bands.
+
+This analysis provided an additional perspective on how observed shark and ray diversity was distributed along the Great Barrier Reef.
+
+## 5. Coastal and Offshore Patterns
+
+The analysis also investigated how observed species richness varied with distance from the Australian coastline.
+
+Grid-cell centroids were used to calculate approximate distances to land. Cells were grouped into distance categories:
+
+- 0–50 km
+- 50–100 km
+- 100–200 km
+- More than 200 km
+
+Mean species richness and the number of occupied grid cells were examined across these categories.
+
+This provided an opportunity to explore broad coastal-to-offshore biodiversity patterns.
+
+# Results and Interpretation
+
+The project generated spatial summaries and visualisations of shark and ray occurrence records, marine zoning, grid-based species richness, latitudinal distribution, and coastal distance patterns.
+
+The resulting maps and charts provide a spatial overview of recorded elasmobranch biodiversity and allow comparisons between observed diversity and marine park zoning.
+
+Importantly, occurrence records represent documented observations rather than a complete measure of species abundance or distribution. Areas with more records or higher observed richness may also reflect greater sampling effort, accessibility, or reporting activity.
+
+The spatial relationship between biodiversity and marine zoning should therefore be interpreted as an association rather than evidence that a particular zoning category caused the observed biodiversity pattern.
+
+# Conservation Relevance
+
+Understanding where shark and ray species have been recorded can contribute to identifying areas of potential conservation importance.
+
+Spatial comparisons with marine protected area boundaries can help highlight:
+
+- Areas of relatively high observed elasmobranch richness.
+- Potential gaps between biodiversity hotspots and protected areas.
+- Differences in recorded biodiversity across management zones.
+- Regions that may benefit from additional monitoring and survey effort.
+
+Sharks and rays are ecologically important marine animals, and improving knowledge of their distributions is an important component of effective marine conservation planning.
+
+This project demonstrates how open biodiversity datasets and geospatial analysis can be combined to explore conservation questions at a regional scale.
+
+# Limitations
+
+Several limitations should be considered when interpreting the analysis.
+
+**Occurrence data and sampling effort:** OBIS records represent documented observations and may not reflect the complete distribution or abundance of shark and ray species. Sampling effort and reporting practices can vary geographically.
+
+**Spatial resolution:** The 10 km grid provides a broad overview of biodiversity patterns but may obscure finer-scale habitat differences and localised hotspots.
+
+**Taxonomic and data quality:** Occurrence datasets may contain inconsistencies in taxonomic identification, geographic precision, and record completeness.
+
+**Coastal distance:** Distance categories were based on proximity to the Australian coastline and should not be interpreted as direct measures of distance to reef habitat or marine connectivity.
+
+**Protected area interpretation:** Spatial overlap between occurrence records and marine zoning does not establish whether zoning has caused or prevented particular biodiversity patterns.
+
+Future work could incorporate standardised survey effort, additional environmental variables, habitat data, and temporal comparisons to strengthen conservation interpretations.
+
+# Skills and Techniques Developed
+
+This project strengthened practical skills in:
+
+- Google Earth Engine and JavaScript.
+- Importing and managing biodiversity datasets.
+- Working with marine protected area boundaries and zoning data.
+- Spatial joins and geographic filtering.
+- Grid-based species richness calculations.
+- Spatial summaries and statistical comparisons.
+- Visualising biodiversity patterns.
+- Interpreting geospatial outputs in a marine conservation context.
+
+# Reflection
+
+*Sharks in the Shadows* brought together geospatial programming and marine conservation by applying spatial analysis techniques to a real-world biodiversity question.
+
+The project provided experience working with large-scale occurrence datasets, combining biological records with management boundaries, and translating spatial analyses into information relevant to conservation planning.
+
+It also highlighted the importance of understanding data limitations and distinguishing between recorded biodiversity patterns and the ecological processes that may influence them.
+
+The project reinforced the value of spatial tools such as Google Earth Engine for exploring marine biodiversity and supporting evidence-based conservation research.
+
+# Project Files
+
+The original Google Earth Engine JavaScript workflow is available in the accompanying source file:
+
+`source_files/08_Sharks_in_the_Shadows.js`
+
+The source code and this report are maintained separately so that the original analysis can be reviewed alongside the project documentation.
